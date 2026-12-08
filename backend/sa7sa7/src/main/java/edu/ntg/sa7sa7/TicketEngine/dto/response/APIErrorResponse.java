@@ -12,7 +12,7 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class APIError {
+public class APIErrorResponse {
     private boolean success;
     private int status;
     private String message;
