@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: sa7sa7-test
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+app:
+  redis:
+    enabled: false
+  h2:
+    enabled: true
+
+jwt:
+  secret: dGVzdC1zZWNyZXQta2V5LXRoYXQtaXMtYXQtbGVhc3QtMzItYnl0ZXMtbG9uZyE=
+  issuer: sa7sa7-test
+  refresh_token_value: refresh_token
+  cookie:
+    secure: false

@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: sa7sa7
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres123}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  data:
+    redis:
+      url: ${SPRING_DATA_REDIS_URL:redis://:redis123@localhost:6379}
+
+jwt:
+  secret: ${SECRET_JWT_KEY}
+  issuer: ${JWT_ISSUER:sa7sa7-backend}
+  refresh_token_value: ${JWT_REFRESH_TOKEN_CACHE:refresh_token}
+  cookie:
+    secure: ${JWT_COOKIE_SECURE:false}
+
+app:
+  redis:
+    enabled: ${APP_REDIS_ENABLED:false}
+  h2:
+    enabled: ${APP_H2_ENABLED:true}
+    url: ${APP_H2_URL:jdbc:h2:mem:sa7sa7;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
+    username: ${APP_H2_USERNAME:sa}
+    password: ${APP_H2_PASSWORD:}
