@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -29,6 +31,7 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 @Slf4j
+@Order(Ordered.LOWEST_PRECEDENCE)
 public class TicketGlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
@@ -75,11 +78,6 @@ public class TicketGlobalExceptionHandler extends ResponseEntityExceptionHandler
         ex.getBindingResult().getFieldErrors().forEach(error -> errors.add(Map.of(error.getField(), error.getDefaultMessage()))) ;
 
         return respond(status, "Invalid request", request.getRequestURI(), errors);
-    }
-
-    @ExceptionHandler(Exception.class)
-    ResponseEntity<APIErrorResponse> handleExceptionInternal(Exception ex, HttpServletRequest request){
-        return respond(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error happened", request.getRequestURI(), null);
     }
 
     private ResponseEntity<APIErrorResponse> respond(HttpStatus status, String message,String path , List<Map<String, Object>> errors) {
