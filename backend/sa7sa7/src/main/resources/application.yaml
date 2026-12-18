@@ -15,7 +15,7 @@ spring:
       url: ${SPRING_DATA_REDIS_URL:redis://:redis123@localhost:6379}
 
 jwt:
-  secret: ${SECRET_JWT_KEY}
+  secret: ${SECRET_JWT_KEY:dGVzdC1zZWNyZXQta2V5LXRoYXQtaXMtYXQtbGVhc3QtMzItYnl0ZXMtbG9uZyE=}
   issuer: ${JWT_ISSUER:sa7sa7-backend}
   refresh_token_value: ${JWT_REFRESH_TOKEN_CACHE:refresh_token}
   cookie:
