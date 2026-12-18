@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @AllArgsConstructor
@@ -19,10 +20,14 @@ public class APIErrorResponse {
     private LocalDateTime timestamp;
     private Error error;
 
+    @Builder
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
     public static class Error {
         private String code;
         private String path;
-        private List<Object> fieldsErrors;
+        private List<Map<String, Object>> fieldsErrors;
     }
 
 }
