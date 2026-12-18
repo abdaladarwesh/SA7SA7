@@ -7,6 +7,8 @@ import edu.ntg.sa7sa7.SecurityModule.exception.TooManyRequestsException;
 import edu.ntg.sa7sa7.SecurityModule.exception.UserAlreadyExistsException;
 import edu.ntg.sa7sa7.SecurityModule.exception.UserNotFoundException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -26,6 +28,7 @@ import java.util.Map;
 
 @RestControllerAdvice
 @Slf4j
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BadOTPException.class)
