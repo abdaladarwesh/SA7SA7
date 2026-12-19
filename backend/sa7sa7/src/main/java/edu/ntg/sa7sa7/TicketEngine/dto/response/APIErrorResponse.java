@@ -1,5 +1,6 @@
 package edu.ntg.sa7sa7.TicketEngine.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,6 +28,7 @@ public class APIErrorResponse {
     public static class Error {
         private String code;
         private String path;
+        @JsonProperty("field_errors")
         private List<Map<String, Object>> fieldsErrors;
     }
 

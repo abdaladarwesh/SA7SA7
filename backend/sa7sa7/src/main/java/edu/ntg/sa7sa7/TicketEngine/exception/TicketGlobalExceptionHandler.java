@@ -1,7 +1,6 @@
 package edu.ntg.sa7sa7.TicketEngine.exception;
 
 import edu.ntg.sa7sa7.TicketEngine.dto.response.APIErrorResponse;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -15,16 +14,15 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -36,19 +34,24 @@ public class TicketGlobalExceptionHandler extends ResponseEntityExceptionHandler
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<APIErrorResponse> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
-        return respond(HttpStatus.NOT_FOUND, ex.getMessage(), request.getRequestURI(), null);
+        return respond(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), request.getRequestURI(), null);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<APIErrorResponse> handleIllegalArgument(IllegalArgumentException ex, HttpServletRequest request) {
+        return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getMessage(), request.getRequestURI(), null);
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<APIErrorResponse> handleOptimisticLock(OptimisticLockingFailureException ex, HttpServletRequest request) {
-        return respond(HttpStatus.CONFLICT,
+        return respond(HttpStatus.CONFLICT, "VERSION_CONFLICT",
                 "This task was modified by another request. Please reload the page and try again", request.getRequestURI(), null);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<APIErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
         log.warn("Data integrity violation", ex);
-        return respond(HttpStatus.CONFLICT, "The request conflicts with existing data", request.getRequestURI(), null);
+        return respond(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE", "The request conflicts with existing data", request.getRequestURI(), null);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -56,48 +59,75 @@ public class TicketGlobalExceptionHandler extends ResponseEntityExceptionHandler
         String message = ex.getConstraintViolations().stream()
                 .map(v -> v.getPropertyPath() + ": " + v.getMessage())
                 .collect(Collectors.joining(", "));
-        return respond(HttpStatus.BAD_REQUEST, message, request.getRequestURI(), null);
+        return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message, request.getRequestURI(), null);
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<APIErrorResponse> handleAuthentication(AuthenticationException ex, HttpServletRequest request) {
-        return respond(HttpStatus.UNAUTHORIZED, "Authentication failed", request.getRequestURI(), null);
+        return respond(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Authentication failed", request.getRequestURI(), null);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<APIErrorResponse> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
-        return respond(HttpStatus.FORBIDDEN, "Access denied", request.getRequestURI(), null);
+        return respond(HttpStatus.FORBIDDEN, "FORBIDDEN", "Access denied", request.getRequestURI(), null);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<APIErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unhandled exception", ex);
-        return respond(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error has occurred", request.getRequestURI(), null);
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "An unexpected error has occurred", request.getRequestURI(), null);
     }
 
-    ResponseEntity<APIErrorResponse> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex, HttpServletRequest request) {
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request
+    ) {
         List<Map<String, Object>> errors = new ArrayList<>();
-        HttpStatus status = HttpStatus.BAD_REQUEST;
+        ex.getBindingResult().getFieldErrors().forEach(error ->
+                errors.add(Map.of(
+                        "field", error.getField(),
+                        "message", error.getDefaultMessage() != null ? error.getDefaultMessage() : "invalid value"
+                ))
+        );
 
-        ex.getBindingResult().getFieldErrors().forEach(error -> errors.add(Map.of(error.getField(), error.getDefaultMessage()))) ;
+        String path = request instanceof ServletWebRequest swr
+                ? swr.getRequest().getRequestURI()
+                : "";
 
-        return respond(status, "Invalid request", request.getRequestURI(), errors);
+        APIErrorResponse body = buildErrorResponse(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Validation failed", path, errors);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).headers(headers).body(body);
     }
 
-    private ResponseEntity<APIErrorResponse> respond(HttpStatus status, String message,String path , List<Map<String, Object>> errors) {
-        return ResponseEntity.status(status).body(buildErrorResponse(status, message, path, errors));
+    private ResponseEntity<APIErrorResponse> respond(
+            HttpStatus status,
+            String code,
+            String message,
+            String path,
+            List<Map<String, Object>> errors
+    ) {
+        return ResponseEntity.status(status).body(buildErrorResponse(status, code, message, path, errors));
     }
 
-    private APIErrorResponse buildErrorResponse(HttpStatus status, String message,String path , List<Map<String, Object>> errors) {
+    private APIErrorResponse buildErrorResponse(
+            HttpStatus status,
+            String code,
+            String message,
+            String path,
+            List<Map<String, Object>> errors
+    ) {
         return APIErrorResponse.builder()
                 .success(false)
                 .status(status.value())
                 .message(message)
                 .timestamp(LocalDateTime.now())
                 .error(APIErrorResponse.Error.builder()
-                        .code(status.getReasonPhrase()).path(path).fieldsErrors(errors).build())
+                        .code(code)
+                        .path(path)
+                        .fieldsErrors(errors)
+                        .build())
                 .build();
     }
-
 }

@@ -3,6 +3,7 @@ package edu.ntg.sa7sa7.TicketEngine.controller;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.APIResponse;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.PriorityLookup;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.SourceLookup;
+import edu.ntg.sa7sa7.TicketEngine.dto.response.StatusLookup;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.TypeLookup;
 import edu.ntg.sa7sa7.TicketEngine.service.LookupService;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +54,18 @@ public class LookupController {
                 .message("Task sources retrieved successfully")
                 .timestamp(LocalDateTime.now())
                 .data(lookupService.getSources())
+                .build();
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/statuses")
+    public ResponseEntity<APIResponse<List<StatusLookup>>> getStatuses() {
+        APIResponse<List<StatusLookup>> response = APIResponse.<List<StatusLookup>>builder()
+                .success(true)
+                .status(200)
+                .message("Task statuses retrieved successfully")
+                .timestamp(LocalDateTime.now())
+                .data(lookupService.getStatuses())
                 .build();
         return ResponseEntity.ok(response);
     }

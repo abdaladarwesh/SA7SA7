@@ -2,11 +2,15 @@ package edu.ntg.sa7sa7.TicketEngine.controller;
 
 import edu.ntg.sa7sa7.SecurityModule.security.CustomUserDetails;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.APIResponse;
+import edu.ntg.sa7sa7.TicketEngine.dto.response.TaskPageResponse;
 import edu.ntg.sa7sa7.TicketEngine.service.TaskService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,6 +25,47 @@ public class TaskController {
 
     private final TaskService taskService;
 
+    @GetMapping
+    public ResponseEntity<APIResponse<TaskPageResponse>> listTasks(
+            @RequestParam(name = "status_id", required = false) Long statusId,
+            @RequestParam(name = "priority_id", required = false) Long priorityId,
+            @RequestParam(name = "type_id", required = false) Long typeId,
+            @RequestParam(name = "source_id", required = false) Long sourceId,
+            @RequestParam(name = "due_before", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dueBefore,
+            @RequestParam(name = "updated_since", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime updatedSince,
+            @RequestParam(name = "include_deleted", defaultValue = "false") boolean includeDeleted,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "created_at,desc") String sort,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        TaskPageResponse data = taskService.listTasks(
+                userDetails.getUser().getId(),
+                statusId,
+                priorityId,
+                typeId,
+                sourceId,
+                dueBefore,
+                updatedSince,
+                includeDeleted,
+                page,
+                size,
+                sort
+        );
+
+        APIResponse<TaskPageResponse> response = APIResponse.<TaskPageResponse>builder()
+                .success(true)
+                .status(HttpStatus.OK.value())
+                .message("Tasks retrieved successfully")
+                .timestamp(LocalDateTime.now())
+                .data(data)
+                .build();
+
+        return ResponseEntity.ok(response);
+    }
+
     @DeleteMapping("/{taskId}")
     public ResponseEntity<APIResponse<Void>> deleteTask(
             @PathVariable Long taskId,
@@ -31,7 +76,7 @@ public class TaskController {
 
         APIResponse<Void> response = APIResponse.<Void>builder()
                 .success(true)
-                .status(200)
+                .status(HttpStatus.OK.value())
                 .message(hard ? "Task permanently deleted successfully" : "Task deleted successfully")
                 .timestamp(LocalDateTime.now())
                 .build();
