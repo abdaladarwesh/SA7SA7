@@ -1,29 +1,78 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:sa7sa7/core/network/api_client.dart';
+import 'package:sa7sa7/core/storage/secure_storage_service.dart';
+import 'package:sa7sa7/features/auth/data/auth_service.dart';
+import 'package:sa7sa7/features/auth/presentation/providers/auth_provider.dart';
 import 'package:sa7sa7/main.dart';
 
-void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+class _FakeSecureStorage extends SecureStorageService {
+  _FakeSecureStorage({this.token});
 
-    // Verify that our counter starts at 0.
+  String? token;
+
+  @override
+  Future<void> saveToken(String token) async => this.token = token;
+
+  @override
+  Future<String?> getToken() async => token;
+
+  @override
+  Future<void> clearToken() async => token = null;
+
+  @override
+  Future<void> clearAll() async => token = null;
+}
+
+AuthProvider _createAuthProvider({String? initialToken}) {
+  final storage = _FakeSecureStorage(token: initialToken);
+  return AuthProvider(
+    authService: AuthService(
+      apiClient: ApiClient(secureStorage: storage),
+      secureStorage: storage,
+    ),
+  );
+}
+
+void main() {
+  testWidgets('Starts on Login page when not logged in and toggles to Create Account',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MyApp(authProvider: _createAuthProvider()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Login'), findsNWidgets(2));
+    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.byIcon(Icons.add), findsNothing);
+
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign up to get started'), findsOneWidget);
+    expect(find.text('Full Name'), findsOneWidget);
+    expect(find.text('Confirm Password'), findsOneWidget);
+    expect(find.text('At least 8 characters'), findsOneWidget);
+    expect(
+      find.text('By signing up you agree to our Terms and Privacy Policy'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Starts on increment page when logged in and increments counter',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MyApp(authProvider: _createAuthProvider(initialToken: 'valid-jwt')),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('0'), findsOneWidget);
     expect(find.text('1'), findsNothing);
 
-    // Tap the '+' icon and trigger a frame.
     await tester.tap(find.byIcon(Icons.add));
     await tester.pump();
 
-    // Verify that our counter has incremented.
     expect(find.text('0'), findsNothing);
     expect(find.text('1'), findsOneWidget);
   });
