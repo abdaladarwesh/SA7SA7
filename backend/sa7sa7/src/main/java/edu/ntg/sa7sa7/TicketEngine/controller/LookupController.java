@@ -9,7 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
+import edu.ntg.sa7sa7.TicketEngine.dto.response.StatusLookup;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -52,6 +52,17 @@ public class LookupController {
                 .message("Task sources retrieved successfully")
                 .timestamp(LocalDateTime.now())
                 .data(lookupService.getSources())
+                .build();
+        return ResponseEntity.ok(response);
+    }
+    @GetMapping("/statuses")
+    public ResponseEntity<APIResponse<List<StatusLookup>>> getStatuses() {
+        APIResponse<List<StatusLookup>> response = APIResponse.<List<StatusLookup>>builder()
+                .success(true)
+                .status(200)
+                .message("Task statuses retrieved successfully")
+                .timestamp(LocalDateTime.now())
+                .data(lookupService.getStatuses())
                 .build();
         return ResponseEntity.ok(response);
     }
