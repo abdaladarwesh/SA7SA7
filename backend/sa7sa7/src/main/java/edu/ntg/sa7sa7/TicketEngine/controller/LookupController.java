@@ -1,6 +1,8 @@
 package edu.ntg.sa7sa7.TicketEngine.controller;
 
 import edu.ntg.sa7sa7.TicketEngine.dto.response.APIResponse;
+import edu.ntg.sa7sa7.TicketEngine.dto.response.PriorityLookup;
+import edu.ntg.sa7sa7.TicketEngine.dto.response.SourceLookup;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.TypeLookup;
 import edu.ntg.sa7sa7.TicketEngine.service.LookupService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,30 @@ public class LookupController {
                 .message("Task types retrieved successfully")
                 .timestamp(LocalDateTime.now())
                 .data(lookupService.getTypes())
+                .build();
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/priorities")
+    public ResponseEntity<APIResponse<List<PriorityLookup>>> getPriorities() {
+        APIResponse<List<PriorityLookup>> response = APIResponse.<List<PriorityLookup>>builder()
+                .success(true)
+                .status(200)
+                .message("Task priorities retrieved successfully")
+                .timestamp(LocalDateTime.now())
+                .data(lookupService.getPriorities())
+                .build();
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/sources")
+    public ResponseEntity<APIResponse<List<SourceLookup>>> getSources() {
+        APIResponse<List<SourceLookup>> response = APIResponse.<List<SourceLookup>>builder()
+                .success(true)
+                .status(200)
+                .message("Task sources retrieved successfully")
+                .timestamp(LocalDateTime.now())
+                .data(lookupService.getSources())
                 .build();
         return ResponseEntity.ok(response);
     }
