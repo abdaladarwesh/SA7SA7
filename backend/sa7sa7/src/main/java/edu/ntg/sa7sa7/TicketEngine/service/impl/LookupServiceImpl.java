@@ -2,9 +2,11 @@ package edu.ntg.sa7sa7.TicketEngine.service.impl;
 
 import edu.ntg.sa7sa7.TicketEngine.dto.response.PriorityLookup;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.SourceLookup;
+import edu.ntg.sa7sa7.TicketEngine.dto.response.StatusLookup;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.TypeLookup;
 import edu.ntg.sa7sa7.TicketEngine.repository.TaskPriorityRepository;
 import edu.ntg.sa7sa7.TicketEngine.repository.TaskSourceRepository;
+import edu.ntg.sa7sa7.TicketEngine.repository.TaskStatusRepository;
 import edu.ntg.sa7sa7.TicketEngine.repository.TaskTypeRepository;
 import edu.ntg.sa7sa7.TicketEngine.service.LookupService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ public class LookupServiceImpl implements LookupService {
     private final TaskTypeRepository taskTypeRepository;
     private final TaskPriorityRepository taskPriorityRepository;
     private final TaskSourceRepository taskSourceRepository;
+    private final TaskStatusRepository taskStatusRepository;
 
     @Override
     public List<TypeLookup> getTypes() {
@@ -42,6 +45,14 @@ public class LookupServiceImpl implements LookupService {
         return taskSourceRepository.findAll(Sort.by("source"))
                 .stream()
                 .map(s -> new SourceLookup(s.getId(), s.getSource()))
+                .toList();
+    }
+
+    @Override
+    public List<StatusLookup> getStatuses() {
+        return taskStatusRepository.findAll(Sort.by("status"))
+                .stream()
+                .map(s -> new StatusLookup(s.getId(), s.getStatus()))
                 .toList();
     }
 }

@@ -11,7 +11,16 @@ import java.time.LocalDateTime;
 @Setter
 @Getter
 @Entity
-@Table(name = "tasks")
+@Table(
+        name = "tasks",
+        indexes = {
+                @Index(
+                        name = "uk_tasks_user_external_ref",
+                        columnList = "user_id, external_ref",
+                        unique = true
+                )
+        }
+)
 public class Task {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
@@ -24,10 +33,10 @@ public class Task {
     @Column(name = "description")
     private String description;
 
-    @Column(name = "start_time", nullable = false)
+    @Column(name = "start_time")
     private LocalDateTime startTime;
 
-    @Column(name = "due_time", nullable = false)
+    @Column(name = "due_time")
     private LocalDateTime dueTime;
 
     @Column(name = "created_at", nullable = false)
@@ -63,7 +72,7 @@ public class Task {
     @Column(name = "is_deleted" , nullable = false)
     private boolean isDeleted;
 
-    @Column(name = "external_ref")
+    @Column(name = "external_ref", length = 255)
     private String externalRef;
 
     @Column(name = "version", nullable = false)
@@ -72,10 +81,10 @@ public class Task {
     private int version;
 
     @PrePersist
-    public void beforeInsert(){
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
-        this.version = 1;
+    public void beforeInsert() {
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
         this.isDeleted = false;
     }
 
