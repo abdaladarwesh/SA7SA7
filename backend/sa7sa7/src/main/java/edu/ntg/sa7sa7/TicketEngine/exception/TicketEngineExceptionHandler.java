@@ -1,6 +1,4 @@
 package edu.ntg.sa7sa7.TicketEngine.exception;
-
-import edu.ntg.sa7sa7.TicketEngine.dto.response.APIErrorResponse;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -21,24 +19,28 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
-@RestControllerAdvice
+@RestControllerAdvice("edu.ntg.sa7sa7.TicketEngine")
 @Slf4j
-public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+public class TicketEngineExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
-    public ResponseEntity<APIErrorResponse> handleOptimisticLock(OptimisticLockingFailureException ex) {
+    public ResponseEntity<APIErrorResponse> handleOptimisticLock(
+            OptimisticLockingFailureException ex) {
         return respond(HttpStatus.CONFLICT,
                 "This task was modified by another request. Please reload the page and try again");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<APIErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {
+    public ResponseEntity<APIErrorResponse> handleDataIntegrity(
+            DataIntegrityViolationException ex) {
         log.warn("Data integrity violation", ex);
-        return respond(HttpStatus.CONFLICT, "The request conflicts with existing data");
+        return respond(HttpStatus.CONFLICT,
+                "The request conflicts with existing data");
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<APIErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
+    public ResponseEntity<APIErrorResponse> handleConstraintViolation(
+            ConstraintViolationException ex) {
         String message = ex.getConstraintViolations().stream()
                 .map(v -> v.getPropertyPath() + ": " + v.getMessage())
                 .collect(Collectors.joining(", "));
@@ -46,52 +48,71 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<APIErrorResponse> handleAuthentication(AuthenticationException ex) {
+    public ResponseEntity<APIErrorResponse> handleAuthentication(
+            AuthenticationException ex) {
         return respond(HttpStatus.UNAUTHORIZED, "Authentication failed");
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<APIErrorResponse> handleAccessDenied(AccessDeniedException ex) {
+    public ResponseEntity<APIErrorResponse> handleAccessDenied(
+            AccessDeniedException ex) {
         return respond(HttpStatus.FORBIDDEN, "Access denied");
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<APIErrorResponse> handleUnexpected(Exception ex) {
         log.error("Unhandled exception", ex);
-        return respond(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error has occurred");
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR,
+                "An unexpected error has occurred");
     }
 
-    // @Valid @RequestBody failures: list the invalid fields
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex, HttpHeaders headers,
-            HttpStatusCode status, WebRequest request) {
+            MethodArgumentNotValidException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .collect(Collectors.joining(", "));
-        return ResponseEntity.status(status).headers(headers)
+
+        return ResponseEntity.status(status)
+                .headers(headers)
                 .body(buildErrorResponse(status, message));
     }
 
     @Override
     protected ResponseEntity<Object> handleExceptionInternal(
-            Exception ex, Object body, HttpHeaders headers,
-            HttpStatusCode status, WebRequest request) {
+            Exception ex,
+            Object body,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+
         String message = ex instanceof ErrorResponse error
                 ? error.getBody().getDetail()
                 : "The request could not be processed";
+
         if (status.is5xxServerError()) {
             log.error("Spring MVC error", ex);
         }
-        return ResponseEntity.status(status).headers(headers)
+
+        return ResponseEntity.status(status)
+                .headers(headers)
                 .body(buildErrorResponse(status, message));
     }
 
-    private ResponseEntity<APIErrorResponse> respond(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(buildErrorResponse(status, message));
+    private ResponseEntity<APIErrorResponse> respond(
+            HttpStatus status,
+            String message) {
+        return ResponseEntity.status(status)
+                .body(buildErrorResponse(status, message));
     }
 
-    private APIErrorResponse buildErrorResponse(HttpStatusCode status, String message) {
+    private APIErrorResponse buildErrorResponse(
+            HttpStatusCode status,
+            String message) {
         return APIErrorResponse.builder()
                 .success(false)
                 .status(status.value())

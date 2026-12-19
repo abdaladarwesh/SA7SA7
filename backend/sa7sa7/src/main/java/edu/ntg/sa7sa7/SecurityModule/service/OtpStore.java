@@ -14,4 +14,7 @@ public interface OtpStore {
     long incrementRetryCount(String email, Duration ttl);
 
     void clearOtpAndRetries(String email);
+
+    interface TaskFlowService {
+    }
 }

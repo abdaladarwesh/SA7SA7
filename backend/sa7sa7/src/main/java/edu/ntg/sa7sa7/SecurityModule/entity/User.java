@@ -1,5 +1,4 @@
 package edu.ntg.sa7sa7.SecurityModule.entity;
-
 import jakarta.persistence.*;
 import lombok.*;
 

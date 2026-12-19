@@ -9,7 +9,6 @@ import edu.ntg.sa7sa7.SecurityModule.exception.TooManyRequestsException;
 import edu.ntg.sa7sa7.SecurityModule.exception.UserAlreadyExistsException;
 import edu.ntg.sa7sa7.SecurityModule.exception.UserNotFoundException;
 import edu.ntg.sa7sa7.SecurityModule.repository.UserRepository;
-import edu.ntg.sa7sa7.SecurityModule.security.CustomUserDetails;
 import edu.ntg.sa7sa7.SecurityModule.service.AuthenticationService;
 import edu.ntg.sa7sa7.SecurityModule.service.JwtService;
 import edu.ntg.sa7sa7.SecurityModule.service.OtpStore;
