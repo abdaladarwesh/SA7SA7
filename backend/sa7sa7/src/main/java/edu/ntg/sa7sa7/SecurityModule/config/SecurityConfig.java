@@ -2,7 +2,6 @@ package edu.ntg.sa7sa7.SecurityModule.config;
 
 import edu.ntg.sa7sa7.SecurityModule.dto.response.ErrorResponse;
 import edu.ntg.sa7sa7.SecurityModule.security.CustomUserDetailsService;
-import edu.ntg.sa7sa7.SecurityModule.security.JwtAuthenticationFilter;
 import edu.ntg.sa7sa7.SecurityModule.service.JwtService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;

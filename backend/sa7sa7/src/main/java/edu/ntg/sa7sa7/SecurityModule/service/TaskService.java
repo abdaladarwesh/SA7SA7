@@ -1,5 +1,4 @@
-
-package edu.ntg.sa7sa7.TicketEngine.Service;
+package edu.ntg.sa7sa7.SecurityModule.service;
 
 import edu.ntg.sa7sa7.SecurityModule.dto.request.TaskCreateRequest;
 import edu.ntg.sa7sa7.SecurityModule.dto.request.CreateSubtaskRequest;
@@ -10,8 +9,11 @@ import java.util.List;
 
 public interface TaskService {
 
-    // Existing method
+    // Create task
     TaskResponse createTask(TaskCreateRequest request, User user);
+
+    // Get one task by ID
+    TaskResponse getTaskById(Long taskId, User user);
 
     // Get all subtasks
     List<TaskResponse> getSubtasks(Long taskId, User user);

@@ -7,8 +7,6 @@ import edu.ntg.sa7sa7.SecurityModule.dto.response.TaskResponse;
 import edu.ntg.sa7sa7.SecurityModule.entity.User;
 
 import edu.ntg.sa7sa7.TicketEngine.dto.response.APIResponse;
-import edu.ntg.sa7sa7.TicketEngine.dto.response.TaskListApiResponse;
-import edu.ntg.sa7sa7.TicketEngine.Service.TaskService;
 
 import jakarta.validation.Valid;
 

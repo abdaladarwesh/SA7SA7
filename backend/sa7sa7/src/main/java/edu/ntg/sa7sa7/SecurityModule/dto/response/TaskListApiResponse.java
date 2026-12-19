@@ -1,6 +1,4 @@
-
-package edu.ntg.sa7sa7.TicketEngine.dto.response;
-
+package edu.ntg.sa7sa7.SecurityModule.dto.response;
 import edu.ntg.sa7sa7.SecurityModule.dto.response.TaskResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

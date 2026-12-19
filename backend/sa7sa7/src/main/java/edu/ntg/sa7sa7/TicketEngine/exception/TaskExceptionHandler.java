@@ -1,6 +1,7 @@
 package edu.ntg.sa7sa7.TicketEngine.exception;
 
 import edu.ntg.sa7sa7.SecurityModule.dto.response.APIErrorResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -8,7 +9,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 @RestControllerAdvice
@@ -16,7 +18,20 @@ public class TaskExceptionHandler {
 
     @ExceptionHandler(TaskValidationException.class)
     public ResponseEntity<APIErrorResponse> handleTaskValidation(
-            TaskValidationException ex) {
+            TaskValidationException ex,
+            HttpServletRequest request) {
+
+        List<APIErrorResponse.FieldErrorDetail> errors =
+                new ArrayList<>();
+
+        for (Map.Entry<String, String> entry :
+                ex.getFieldErrors().entrySet()) {
+
+            errors.add(APIErrorResponse.FieldErrorDetail.builder()
+                    .field(entry.getKey())
+                    .message(entry.getValue())
+                    .build());
+        }
 
         APIErrorResponse response = APIErrorResponse.builder()
                 .success(false)
@@ -25,7 +40,8 @@ public class TaskExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .error(APIErrorResponse.ErrorDetails.builder()
                         .code("VALIDATION_ERROR")
-                        .field_errors(ex.getFieldErrors())
+                        .path(request.getRequestURI())
+                        .field_errors(errors)
                         .build())
                 .build();
 
@@ -34,12 +50,17 @@ public class TaskExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<APIErrorResponse> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex) {
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
 
-        Map<String, String> errors = new LinkedHashMap<>();
+        List<APIErrorResponse.FieldErrorDetail> errors =
+                new ArrayList<>();
 
         ex.getBindingResult().getFieldErrors().forEach(error ->
-                errors.put(error.getField(), error.getDefaultMessage())
+                errors.add(APIErrorResponse.FieldErrorDetail.builder()
+                        .field(error.getField())
+                        .message(error.getDefaultMessage())
+                        .build())
         );
 
         APIErrorResponse response = APIErrorResponse.builder()
@@ -49,6 +70,7 @@ public class TaskExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .error(APIErrorResponse.ErrorDetails.builder()
                         .code("VALIDATION_ERROR")
+                        .path(request.getRequestURI())
                         .field_errors(errors)
                         .build())
                 .build();
@@ -58,7 +80,8 @@ public class TaskExceptionHandler {
 
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<APIErrorResponse> handleDuplicateResource(
-            DuplicateResourceException ex) {
+            DuplicateResourceException ex,
+            HttpServletRequest request) {
 
         APIErrorResponse response = APIErrorResponse.builder()
                 .success(false)
@@ -67,6 +90,7 @@ public class TaskExceptionHandler {
                 .timestamp(LocalDateTime.now())
                 .error(APIErrorResponse.ErrorDetails.builder()
                         .code("DUPLICATE_RESOURCE")
+                        .path(request.getRequestURI())
                         .field_errors(null)
                         .build())
                 .build();
