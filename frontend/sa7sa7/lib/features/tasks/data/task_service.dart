@@ -1,5 +1,7 @@
 import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
+import 'models/create_task_request.dart';
+import 'models/task.dart';
 import 'models/task_page.dart';
 
 /// Network access for tasks.
@@ -24,5 +26,31 @@ class TaskService {
       page: response.data ?? const TaskPage(tasks: [], hasMore: false),
       serverTime: response.timestamp,
     );
+  }
+
+  /// Soft-deletes (`hard: false`) or permanently deletes (`hard: true`) a task
+  /// and its children.
+  Future<void> deleteTask(String taskId, {bool hard = false}) async {
+    await _apiClient.delete<void>(
+      ApiConstants.taskByIdPath(taskId),
+      queryParameters: {'hard': hard},
+    );
+  }
+
+  /// Batch-creates or syncs 1..50 tasks via `POST /api/v1/tasks/batch`.
+  Future<List<Task>> batchCreateTasks(List<CreateTaskRequest> tasks) async {
+    if (tasks.isEmpty || tasks.length > 50) {
+      throw ArgumentError('Batch size must be between 1 and 50 tasks.');
+    }
+
+    final response = await _apiClient.post<List<Task>>(
+      ApiConstants.batchTasksPath,
+      body: {'tasks': tasks.map((t) => t.toJson()).toList()},
+      fromJsonT: (json) => [
+        for (final item in json as List)
+          Task.fromJson(Map<String, dynamic>.from(item as Map)),
+      ],
+    );
+    return response.data ?? const [];
   }
 }

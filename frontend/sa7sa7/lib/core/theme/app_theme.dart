@@ -44,7 +44,7 @@ abstract final class AppTheme {
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.bgPage,
       textTheme: AppTypography.textTheme,
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.bgPage,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,

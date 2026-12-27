@@ -6,6 +6,7 @@ import '../../../../core/widgets/message_view.dart';
 import '../../../lookups/presentation/providers/lookup_provider.dart';
 import '../../data/models/task.dart';
 import '../providers/task_list_provider.dart';
+import '../widgets/delete_task_dialog.dart';
 import '../widgets/task_card.dart';
 import '../widgets/task_filter_sheet.dart';
 
@@ -126,6 +127,42 @@ class _TaskListScreenState extends State<TaskListScreen>
     );
   }
 
+  Future<void> _confirmDelete(Task task) async {
+    final action = await DeleteTaskDialog.show(
+      context,
+      taskTitle: task.title,
+      hasSubtasks: task.subtasks.isNotEmpty,
+    );
+    if (action == null || !mounted) return;
+
+    final hard = action == DeleteTaskAction.hardDelete;
+    final error = await widget.tasks.deleteTask(
+      task.id,
+      hard: hard,
+      completedStatusId: _completedStatusId,
+    );
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    if (error != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(error),
+          backgroundColor: AppColors.statusError,
+        ),
+      );
+      return;
+    }
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          hard ? 'Task permanently deleted.' : 'Task deleted.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -202,6 +239,7 @@ class _TaskListScreenState extends State<TaskListScreen>
               task: task,
               lookups: widget.lookups,
               isCompleted: _isCompleted(task),
+              onDelete: () => _confirmDelete(task),
             ),
           if (provider.hasMore) Builder(builder: (_) => _footer()),
         ],
@@ -231,7 +269,7 @@ class _TaskListScreenState extends State<TaskListScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: AppSpacing.xxl),
-        const Text('My Tasks', style: AppTypography.headingH3),
+        Text('My Tasks', style: AppTypography.headingH3),
         Text(
           'Manage everything in one place.',
           style:
@@ -298,7 +336,7 @@ class _TaskListScreenState extends State<TaskListScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Task list', style: AppTypography.labelSmall),
+            Text('Task list', style: AppTypography.labelSmall),
           ],
         ),
       ],

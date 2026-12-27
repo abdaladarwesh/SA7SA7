@@ -1,134 +1,122 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// Typography scale from the SA7SA7 UI Kit (Figma).
+/// Typography scale from the SA7SA7 UI Kit (Figma), loaded via Google Fonts.
 ///
-/// Family: Inter (Regular, Medium, SemiBold, Bold).
+/// Change [fontFamilyName] to switch the font across the entire app.
 abstract final class AppTypography {
-  static const String fontFamily = 'Inter';
+  /// Single source of truth for the app's Google Font family name.
+  static const String fontFamilyName = 'Inter';
 
-  static const TextStyle headingH1 = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 28,
-    height: 36 / 28,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static String? get fontFamily => GoogleFonts.getFont(fontFamilyName).fontFamily;
 
-  static const TextStyle headingH2 = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 22,
-    height: 30 / 22,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle _style({
+    required double fontSize,
+    required double height,
+    required FontWeight fontWeight,
+    double letterSpacing = 0,
+    Color color = AppColors.textPrimary,
+  }) {
+    return GoogleFonts.getFont(
+      fontFamilyName,
+      fontSize: fontSize,
+      height: height,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      color: color,
+    );
+  }
 
-  static const TextStyle headingH3 = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 18,
-    height: 26 / 18,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get headingH1 => _style(
+        fontSize: 28,
+        height: 36 / 28,
+        fontWeight: FontWeight.w700,
+      );
 
-  static const TextStyle titleLarge = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 16,
-    height: 24 / 16,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get headingH2 => _style(
+        fontSize: 22,
+        height: 30 / 22,
+        fontWeight: FontWeight.w600,
+      );
 
-  static const TextStyle titleMedium = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 15,
-    height: 22 / 15,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get headingH3 => _style(
+        fontSize: 18,
+        height: 26 / 18,
+        fontWeight: FontWeight.w700,
+      );
 
-  static const TextStyle bodyLarge = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 15,
-    height: 22 / 15,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get titleLarge => _style(
+        fontSize: 16,
+        height: 24 / 16,
+        fontWeight: FontWeight.w600,
+      );
 
-  static const TextStyle bodyMedium = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 12,
-    height: 18 / 12,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get titleMedium => _style(
+        fontSize: 15,
+        height: 22 / 15,
+        fontWeight: FontWeight.w500,
+      );
 
-  static const TextStyle bodySmall = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 10,
-    height: 14 / 10,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get bodyLarge => _style(
+        fontSize: 15,
+        height: 22 / 15,
+        fontWeight: FontWeight.w400,
+      );
 
-  static const TextStyle labelLarge = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 14,
-    height: 20 / 14,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get bodyMedium => _style(
+        fontSize: 12,
+        height: 18 / 12,
+        fontWeight: FontWeight.w400,
+      );
 
-  static const TextStyle labelMedium = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 12,
-    height: 16 / 12,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get bodySmall => _style(
+        fontSize: 10,
+        height: 14 / 10,
+        fontWeight: FontWeight.w400,
+      );
 
-  static const TextStyle labelSmall = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 10,
-    height: 14 / 10,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get labelLarge => _style(
+        fontSize: 14,
+        height: 20 / 14,
+        fontWeight: FontWeight.w600,
+      );
 
-  static const TextStyle caption = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 8,
-    height: 12 / 8,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-    color: AppColors.textPrimary,
-  );
+  static TextStyle get labelMedium => _style(
+        fontSize: 12,
+        height: 16 / 12,
+        fontWeight: FontWeight.w500,
+      );
 
-  static const TextTheme textTheme = TextTheme(
-    displaySmall: headingH1,
-    headlineLarge: headingH1,
-    headlineMedium: headingH2,
-    headlineSmall: headingH3,
-    titleLarge: titleLarge,
-    titleMedium: titleMedium,
-    titleSmall: labelLarge,
-    bodyLarge: bodyLarge,
-    bodyMedium: bodyMedium,
-    bodySmall: bodySmall,
-    labelLarge: labelLarge,
-    labelMedium: labelMedium,
-    labelSmall: labelSmall,
-  );
+  static TextStyle get labelSmall => _style(
+        fontSize: 10,
+        height: 14 / 10,
+        fontWeight: FontWeight.w700,
+      );
+
+  static TextStyle get caption => _style(
+        fontSize: 8,
+        height: 12 / 8,
+        fontWeight: FontWeight.w400,
+      );
+
+  static TextTheme get textTheme => GoogleFonts.getTextTheme(
+        fontFamilyName,
+        TextTheme(
+          displaySmall: headingH1,
+          headlineLarge: headingH1,
+          headlineMedium: headingH2,
+          headlineSmall: headingH3,
+          titleLarge: titleLarge,
+          titleMedium: titleMedium,
+          titleSmall: labelLarge,
+          bodyLarge: bodyLarge,
+          bodyMedium: bodyMedium,
+          bodySmall: bodySmall,
+          labelLarge: labelLarge,
+          labelMedium: labelMedium,
+          labelSmall: labelSmall,
+        ),
+      );
 }

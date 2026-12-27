@@ -11,11 +11,13 @@ class TaskCard extends StatefulWidget {
     required this.task,
     required this.lookups,
     this.isCompleted = false,
+    this.onDelete,
   });
 
   final Task task;
   final LookupProvider lookups;
   final bool isCompleted;
+  final VoidCallback? onDelete;
 
   static const List<String> _months = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -103,6 +105,16 @@ class _TaskCardState extends State<TaskCard> {
                       ],
                     ),
                   ),
+                  if (widget.onDelete != null)
+                    IconButton(
+                      tooltip: 'Delete task',
+                      onPressed: widget.onDelete,
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: AppColors.neutral700,
+                        size: 20,
+                      ),
+                    ),
                   Icon(
                     _expanded && hasSubtasks
                         ? Icons.keyboard_arrow_down

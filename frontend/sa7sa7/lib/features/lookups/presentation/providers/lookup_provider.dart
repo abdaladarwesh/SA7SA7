@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/api_constants.dart';
 import '../../../../core/network/api_client.dart';
+import '../../data/lookup_service.dart';
 import '../../data/models/lookup_item.dart';
 
 enum LookupKind {
@@ -16,24 +17,39 @@ enum LookupKind {
   final String path;
 }
 
-/// Loads and caches lookup tables. A failed table only hides its badges and
-/// filter options; it is retried on the next [load].
+/// Loads and caches all four lookup tables in memory. A failed table only hides
+/// its badges and filter options; it is retried on the next [load].
 class LookupProvider extends ChangeNotifier {
-  LookupProvider({required this._apiClient});
+  LookupProvider({
+    ApiClient? apiClient,
+    LookupService? service,
+  }) : _service = service ??
+            LookupService(
+              apiClient: apiClient ??
+                  (throw ArgumentError('Provide either apiClient or service')),
+            );
 
-  final ApiClient _apiClient;
+  final LookupService _service;
   final Map<LookupKind, List<LookupItem>> _items = {};
   Future<void>? _pending;
   bool _disposed = false;
 
   List<LookupItem> itemsOf(LookupKind kind) => _items[kind] ?? const [];
 
-  String? nameOf(LookupKind kind, String? id) {
+  LookupItem? _findById(LookupKind kind, String? id) {
+    if (id == null) return null;
     for (final item in itemsOf(kind)) {
-      if (item.id == id) return item.name;
+      if (item.id == id) return item;
     }
     return null;
   }
+
+  String? nameOf(LookupKind kind, String? id) => _findById(kind, id)?.name;
+
+  LookupItem? getPriorityById(String? id) => _findById(LookupKind.priority, id);
+  LookupItem? getTypeById(String? id) => _findById(LookupKind.type, id);
+  LookupItem? getStatusById(String? id) => _findById(LookupKind.status, id);
+  LookupItem? getSourceById(String? id) => _findById(LookupKind.source, id);
 
   Future<void> load() {
     return _pending ??= _loadMissing().whenComplete(() => _pending = null);
@@ -48,20 +64,21 @@ class LookupProvider extends ChangeNotifier {
 
   Future<void> _loadKind(LookupKind kind) async {
     try {
-      final response = await _apiClient.get<List<LookupItem>>(
-        kind.path,
-        fromJsonT: (json) => [
-          for (final item in json as List)
-            LookupItem.fromJson(
-              Map<String, dynamic>.from(item as Map),
-              kind.key,
-            ),
-        ],
-      );
-      _items[kind] = response.data ?? const [];
+      final list = await switch (kind) {
+        LookupKind.priority => _service.fetchPriorities(),
+        LookupKind.type => _service.fetchTypes(),
+        LookupKind.status => _service.fetchStatuses(),
+        LookupKind.source => _service.fetchSources(),
+      };
+      _items[kind] = list;
     } catch (error) {
       debugPrint('Lookup ${kind.key} failed: $error');
     }
+  }
+
+  void clear() {
+    _items.clear();
+    if (!_disposed) notifyListeners();
   }
 
   @override
