@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import '../../../core/constants/api_constants.dart';
 import '../../../core/network/api_client.dart';
 import 'models/create_task_request.dart';
@@ -20,12 +22,26 @@ class TaskService {
     final response = await _apiClient.get<TaskPage>(
       ApiConstants.tasksPath,
       queryParameters: {...parameters, 'page': page, 'size': size},
-      fromJsonT: (json) => TaskPage.fromJson(json, page: page, size: size),
+      fromJsonT: (json) => _parseTaskPageSync(json, page, size),
     );
     return (
       page: response.data ?? const TaskPage(tasks: [], hasMore: false),
       serverTime: response.timestamp,
     );
+  }
+
+  /// Parses large task payloads on a background isolate to keep the UI thread
+  /// responsive.
+  static Future<TaskPage> parseTaskPageInBackground(
+    Object? json, {
+    required int page,
+    required int size,
+  }) {
+    return Isolate.run(() => _parseTaskPageSync(json, page, size));
+  }
+
+  static TaskPage _parseTaskPageSync(Object? json, int page, int size) {
+    return TaskPage.fromJson(json, page: page, size: size);
   }
 
   /// Soft-deletes (`hard: false`) or permanently deletes (`hard: true`) a task

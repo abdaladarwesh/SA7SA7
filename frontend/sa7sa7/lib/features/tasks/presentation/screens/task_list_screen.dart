@@ -6,6 +6,7 @@ import '../../../../core/widgets/message_view.dart';
 import '../../../lookups/presentation/providers/lookup_provider.dart';
 import '../../data/models/task.dart';
 import '../providers/task_list_provider.dart';
+import '../widgets/batch_add_tasks_sheet.dart';
 import '../widgets/delete_task_dialog.dart';
 import '../widgets/task_card.dart';
 import '../widgets/task_filter_sheet.dart';
@@ -163,6 +164,24 @@ class _TaskListScreenState extends State<TaskListScreen>
     );
   }
 
+  Future<void> _openBatchAdd({int initialCount = 2}) async {
+    final count = await BatchAddTasksSheet.show(
+      context,
+      tasks: widget.tasks,
+      lookups: widget.lookups,
+      completedStatusId: _completedStatusId,
+      initialCount: initialCount,
+    );
+    if (count == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Synced $count ${count == 1 ? 'task' : 'tasks'} successfully.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -173,22 +192,77 @@ class _TaskListScreenState extends State<TaskListScreen>
             children: [
               Expanded(child: _list()),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                child: SizedBox(
-                  width: 234,
-                  height: 50,
-                  child: FilledButton(
-                    onPressed: _addTask,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.purple900,
-                      padding: EdgeInsets.zero,
-                      side: const BorderSide(color: AppColors.purple500),
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: AppRadius.borderSm,
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.lg,
+                  horizontal: AppSpacing.lg,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 220,
+                      height: 50,
+                      child: FilledButton(
+                        onPressed: _addTask,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.purple900,
+                          padding: EdgeInsets.zero,
+                          side: const BorderSide(color: AppColors.purple500),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: AppRadius.borderSm,
+                          ),
+                        ),
+                        child: const Text('Add New Task'),
                       ),
                     ),
-                    child: const Text('Add New Task'),
-                  ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: AppColors.bgSurface,
+                        borderRadius: AppRadius.borderSm,
+                        border: Border.all(color: AppColors.purple500),
+                      ),
+                      child: PopupMenuButton<String>(
+                        tooltip: 'Batch actions',
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.playlist_add,
+                          color: AppColors.purple900,
+                        ),
+                        onSelected: (value) {
+                          if (value == 'batch_2') {
+                            _openBatchAdd(initialCount: 2);
+                          } else if (value == 'batch_5') {
+                            _openBatchAdd(initialCount: 5);
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 'batch_2',
+                            child: Row(
+                              children: [
+                                Icon(Icons.playlist_add, size: 18),
+                                SizedBox(width: AppSpacing.sm),
+                                Text('Add multiple tasks'),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'batch_5',
+                            child: Row(
+                              children: [
+                                Icon(Icons.library_add_outlined, size: 18),
+                                SizedBox(width: AppSpacing.sm),
+                                Text('Quick batch (5 tasks)'),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -208,41 +282,61 @@ class _TaskListScreenState extends State<TaskListScreen>
 
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView(
+      child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: _header(),
-          ),
-          if (visible.isEmpty && provider.isLoading)
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.xxxl),
-              child: LoadingView(),
-            )
-          else if (visible.isEmpty && error != null)
-            MessageView(
-              icon: Icons.cloud_off,
-              message: error,
-              actionLabel: 'Retry',
-              onAction: _refresh,
-            )
-          else if (visible.isEmpty && !provider.hasMore)
-            MessageView(
-              icon: Icons.task_alt,
-              message: filtered ? 'No matching tasks.' : 'No tasks yet.',
-            ),
-          for (final task in visible)
-            TaskCard(
+        addAutomaticKeepAlives: false,
+        itemCount: 1 +
+            (visible.isEmpty ? 1 : visible.length) +
+            (provider.hasMore ? 1 : 0),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: _header(),
+            );
+          }
+
+          if (visible.isEmpty) {
+            if (provider.isLoading) {
+              return const Padding(
+                padding: EdgeInsets.all(AppSpacing.xxxl),
+                child: LoadingView(),
+              );
+            }
+            if (error != null) {
+              return MessageView(
+                icon: Icons.cloud_off,
+                message: error,
+                actionLabel: 'Retry',
+                onAction: _refresh,
+              );
+            }
+            if (!provider.hasMore) {
+              return MessageView(
+                icon: Icons.task_alt,
+                message: filtered ? 'No matching tasks.' : 'No tasks yet.',
+              );
+            }
+            return _footer();
+          }
+
+          final taskIndex = index - 1;
+          if (taskIndex < visible.length) {
+            final task = visible[taskIndex];
+            return RepaintBoundary(
               key: ValueKey(task.id),
-              task: task,
-              lookups: widget.lookups,
-              isCompleted: _isCompleted(task),
-              onDelete: () => _confirmDelete(task),
-            ),
-          if (provider.hasMore) Builder(builder: (_) => _footer()),
-        ],
+              child: TaskCard(
+                task: task,
+                lookups: widget.lookups,
+                isCompleted: _isCompleted(task),
+                onDelete: () => _confirmDelete(task),
+              ),
+            );
+          }
+
+          return _footer();
+        },
       ),
     );
   }
