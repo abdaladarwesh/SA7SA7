@@ -105,7 +105,7 @@ class _TaskFilterSheetState extends State<TaskFilterSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Filter & sort', style: AppTypography.headingH3),
+            Text('Filter & sort', style: AppTypography.headingH3),
             _title('Sort by'),
             Wrap(
               spacing: AppSpacing.sm,
