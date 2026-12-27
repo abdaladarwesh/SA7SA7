@@ -1,13 +1,27 @@
 package edu.ntg.sa7sa7.TicketEngine.service.impl;
 
+import edu.ntg.sa7sa7.SecurityModule.entity.User;
+import edu.ntg.sa7sa7.TicketEngine.dto.request.BatchCreateTasksRequest;
+import edu.ntg.sa7sa7.TicketEngine.dto.request.CreateTaskRequest;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.TaskPageResponse;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.TaskResponse;
 import edu.ntg.sa7sa7.TicketEngine.entity.Task;
+import edu.ntg.sa7sa7.TicketEngine.entity.TaskPriority;
+import edu.ntg.sa7sa7.TicketEngine.entity.TaskSource;
+import edu.ntg.sa7sa7.TicketEngine.entity.TaskStatus;
+import edu.ntg.sa7sa7.TicketEngine.entity.TaskType;
+import edu.ntg.sa7sa7.TicketEngine.exception.DuplicateResourceException;
 import edu.ntg.sa7sa7.TicketEngine.exception.ResourceNotFoundException;
+import edu.ntg.sa7sa7.TicketEngine.exception.TaskValidationException;
+import edu.ntg.sa7sa7.TicketEngine.repository.TaskPriorityRepository;
 import edu.ntg.sa7sa7.TicketEngine.repository.TaskRepository;
+import edu.ntg.sa7sa7.TicketEngine.repository.TaskSourceRepository;
+import edu.ntg.sa7sa7.TicketEngine.repository.TaskStatusRepository;
+import edu.ntg.sa7sa7.TicketEngine.repository.TaskTypeRepository;
 import edu.ntg.sa7sa7.TicketEngine.service.TaskService;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -18,8 +32,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -35,6 +51,10 @@ public class TaskServiceImpl implements TaskService {
     );
 
     private final TaskRepository taskRepository;
+    private final TaskPriorityRepository priorityRepository;
+    private final TaskTypeRepository typeRepository;
+    private final TaskStatusRepository statusRepository;
+    private final TaskSourceRepository sourceRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -102,6 +122,82 @@ public class TaskServiceImpl implements TaskService {
                 result.getTotalElements(),
                 result.getTotalPages()
         );
+    }
+
+    @Override
+    @Transactional
+    public List<TaskResponse> batchCreateTasks(BatchCreateTasksRequest request, User user) {
+        List<TaskResponse> created = new ArrayList<>(request.tasks().size());
+        Set<String> seenExternalRefs = new HashSet<>();
+
+        for (CreateTaskRequest item : request.tasks()) {
+            List<Map<String, Object>> errors = new ArrayList<>();
+
+            TaskPriority priority = priorityRepository.findById(item.priorityId()).orElse(null);
+            TaskType type = typeRepository.findById(item.typeId()).orElse(null);
+            TaskStatus status = statusRepository.findById(item.statusId()).orElse(null);
+            TaskSource source = sourceRepository.findById(item.sourceId()).orElse(null);
+
+            if (priority == null) {
+                errors.add(Map.of("field", "priority_id", "message", "Priority does not exist"));
+            }
+            if (type == null) {
+                errors.add(Map.of("field", "type_id", "message", "Type does not exist"));
+            }
+            if (status == null) {
+                errors.add(Map.of("field", "status_id", "message", "Status does not exist"));
+            }
+            if (source == null) {
+                errors.add(Map.of("field", "source_id", "message", "Source does not exist"));
+            }
+
+            Task parent = null;
+            if (item.parentId() != null) {
+                parent = taskRepository.findByIdAndUser_IdAndIsDeletedFalse(item.parentId(), user.getId())
+                        .orElse(null);
+                if (parent == null) {
+                    errors.add(Map.of("field", "parent_id", "message", "Parent task does not exist or is not accessible"));
+                }
+            }
+
+            if (!errors.isEmpty()) {
+                throw new TaskValidationException(errors);
+            }
+
+            String externalRef = (item.externalRef() != null && !item.externalRef().isBlank())
+                    ? item.externalRef()
+                    : null;
+            if (externalRef != null) {
+                if (!seenExternalRefs.add(externalRef)
+                        || taskRepository.existsByUser_IdAndExternalRef(user.getId(), externalRef)) {
+                    throw new DuplicateResourceException("External reference already exists: " + externalRef);
+                }
+            }
+
+            Task task = new Task();
+            task.setTitle(item.taskTitle());
+            task.setDescription(item.notes());
+            task.setStartTime(item.startDate());
+            task.setDueTime(item.dueAt());
+            task.setUser(user);
+            task.setPriority(priority);
+            task.setType(type);
+            task.setStatus(status);
+            task.setSource(source);
+            task.setParent(parent);
+            task.setExternalRef(externalRef);
+
+            try {
+                created.add(TaskResponse.from(taskRepository.saveAndFlush(task)));
+            } catch (DataIntegrityViolationException ex) {
+                if (externalRef != null) {
+                    throw new DuplicateResourceException("External reference already exists: " + externalRef);
+                }
+                throw ex;
+            }
+        }
+
+        return created;
     }
 
     @Override

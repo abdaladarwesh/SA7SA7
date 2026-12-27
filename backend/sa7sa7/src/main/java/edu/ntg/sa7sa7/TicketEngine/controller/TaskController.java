@@ -1,9 +1,12 @@
 package edu.ntg.sa7sa7.TicketEngine.controller;
 
 import edu.ntg.sa7sa7.SecurityModule.security.CustomUserDetails;
+import edu.ntg.sa7sa7.TicketEngine.dto.request.BatchCreateTasksRequest;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.APIResponse;
 import edu.ntg.sa7sa7.TicketEngine.dto.response.TaskPageResponse;
+import edu.ntg.sa7sa7.TicketEngine.dto.response.TaskResponse;
 import edu.ntg.sa7sa7.TicketEngine.service.TaskService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -12,11 +15,14 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/tasks")
@@ -64,6 +70,24 @@ public class TaskController {
                 .build();
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/batch")
+    public ResponseEntity<APIResponse<List<TaskResponse>>> batchCreateTasks(
+            @Valid @RequestBody BatchCreateTasksRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        List<TaskResponse> data = taskService.batchCreateTasks(request, userDetails.getUser());
+
+        APIResponse<List<TaskResponse>> response = APIResponse.<List<TaskResponse>>builder()
+                .success(true)
+                .status(HttpStatus.CREATED.value())
+                .message("Batch tasks created successfully")
+                .timestamp(LocalDateTime.now())
+                .data(data)
+                .build();
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @DeleteMapping("/{taskId}")
