@@ -37,6 +37,16 @@ public class TicketGlobalExceptionHandler extends ResponseEntityExceptionHandler
         return respond(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), request.getRequestURI(), null);
     }
 
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<APIErrorResponse> handleDuplicateResource(DuplicateResourceException ex, HttpServletRequest request) {
+        return respond(HttpStatus.CONFLICT, "DUPLICATE_RESOURCE", ex.getMessage(), request.getRequestURI(), null);
+    }
+
+    @ExceptionHandler(TaskValidationException.class)
+    public ResponseEntity<APIErrorResponse> handleTaskValidation(TaskValidationException ex, HttpServletRequest request) {
+        return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getMessage(), request.getRequestURI(), ex.getFieldErrors());
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<APIErrorResponse> handleIllegalArgument(IllegalArgumentException ex, HttpServletRequest request) {
         return respond(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getMessage(), request.getRequestURI(), null);
