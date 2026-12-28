@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/utils/error_mapper.dart';
+import '../../data/models/create_task_request.dart';
 import '../../data/models/task.dart';
 import '../../data/models/task_query.dart';
 import '../../data/task_service.dart';
@@ -20,6 +21,8 @@ class TaskListProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _isSyncing = false;
+  bool _isDeleting = false;
+  bool _isBatchSyncing = false;
   bool _disposed = false;
   String? _errorMessage;
   String? _loadMoreError;
@@ -56,6 +59,8 @@ class TaskListProvider extends ChangeNotifier {
   bool get hasMore => _hasMore;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
+  bool get isDeleting => _isDeleting;
+  bool get isBatchSyncing => _isBatchSyncing;
   String? get errorMessage => _errorMessage;
   String? get loadMoreError => _loadMoreError;
 
@@ -221,6 +226,85 @@ class TaskListProvider extends ChangeNotifier {
     'task_id' => old.id == next.id,
     _ => false,
     };
+  }
+
+  /// Deletes a task (soft delete by default, or permanent hard delete with all
+  /// children when [hard] is true). Returns `null` on success or a user-facing
+  /// error message on failure. Handles `404 NOT_FOUND` gracefully by removing
+  /// the stale task from the local list.
+  Future<String?> deleteTask(
+    String taskId, {
+    bool hard = false,
+    String? completedStatusId,
+  }) async {
+    if (_isDeleting) return null;
+    _isDeleting = true;
+    _notify();
+
+    try {
+      await _service.deleteTask(taskId, hard: hard);
+      _removeLocalTask(taskId, completedStatusId: completedStatusId);
+      return null;
+    } on ApiError catch (error) {
+      if (error.status == 404 || error.error.code == 'NOT_FOUND') {
+        _removeLocalTask(taskId, completedStatusId: completedStatusId);
+      }
+      return ErrorMapper.toUserMessage(error);
+    } catch (error) {
+      debugPrint('Delete task error: $error');
+      return 'Failed to delete task. Please try again.';
+    } finally {
+      _isDeleting = false;
+      _notify();
+    }
+  }
+
+  /// Sends 1–50 tasks to `POST /api/v1/tasks/batch` and refreshes the list on
+  /// success. Returns `null` on success or a user-facing error message.
+  Future<String?> batchCreateTasks(
+    List<CreateTaskRequest> tasks, {
+    String? completedStatusId,
+  }) async {
+    if (tasks.isEmpty || tasks.length > 50) {
+      return 'Batch sync requires between 1 and 50 tasks.';
+    }
+    if (_isBatchSyncing) return null;
+    _isBatchSyncing = true;
+    _notify();
+
+    try {
+      await _service.batchCreateTasks(tasks);
+      await Future.wait([
+        refresh(),
+        loadCounts(completedStatusId: completedStatusId),
+      ]);
+      return null;
+    } on ApiError catch (error) {
+      return ErrorMapper.toUserMessage(error);
+    } catch (error) {
+      debugPrint('Batch create tasks error: $error');
+      return 'Failed to sync tasks. Please try again.';
+    } finally {
+      _isBatchSyncing = false;
+      _notify();
+    }
+  }
+
+  void _removeLocalTask(String taskId, {String? completedStatusId}) {
+    final index = _tasks.indexWhere((t) => t.id == taskId);
+    if (index < 0) return;
+    final removed = _tasks[index];
+    _tasks = [..._tasks]..removeAt(index);
+
+    if (_totalCount != null && _totalCount! > 0) {
+      _totalCount = _totalCount! - 1;
+    }
+    if (completedStatusId != null &&
+        removed.statusId == completedStatusId &&
+        _completedCount != null &&
+        _completedCount! > 0) {
+      _completedCount = _completedCount! - 1;
+    }
   }
 
   String _messageFor(Object error) {

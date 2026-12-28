@@ -6,6 +6,7 @@ import 'core/theme/theme.dart';
 import 'features/auth/data/auth_service.dart';
 import 'features/auth/presentation/providers/auth_provider.dart';
 import 'features/auth/presentation/screens/auth_screen.dart';
+import 'features/tasks/presentation/screens/tasks_home.dart';
 
 void main() {
   runApp(const MyApp());
@@ -15,9 +16,11 @@ class MyApp extends StatefulWidget {
   const MyApp({
     super.key,
     this.authProvider,
+    this.apiClient,
   });
 
   final AuthProvider? authProvider;
+  final ApiClient? apiClient;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -25,6 +28,7 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   ApiClient? _ownedApiClient;
+  late final ApiClient _apiClient;
   late final AuthProvider _authProvider;
   late final bool _ownsProvider;
 
@@ -35,16 +39,26 @@ class _MyAppState extends State<MyApp> {
     if (provided != null) {
       _authProvider = provided;
       _ownsProvider = false;
+      final providedClient = widget.apiClient;
+      if (providedClient != null) {
+        _apiClient = providedClient;
+      } else {
+        _ownedApiClient = ApiClient(onUnauthorized: () => provided.logout());
+        _apiClient = _ownedApiClient!;
+      }
     } else {
       final secureStorage = SecureStorageService();
       late final AuthProvider createdProvider;
-      _ownedApiClient = ApiClient(
-        secureStorage: secureStorage,
-        onUnauthorized: () => createdProvider.logout(),
-      );
+      _ownedApiClient = widget.apiClient == null
+          ? ApiClient(
+              secureStorage: secureStorage,
+              onUnauthorized: () => createdProvider.logout(),
+            )
+          : null;
+      _apiClient = widget.apiClient ?? _ownedApiClient!;
       createdProvider = AuthProvider(
         authService: AuthService(
-          apiClient: _ownedApiClient!,
+          apiClient: _apiClient,
           secureStorage: secureStorage,
         ),
       );
@@ -75,8 +89,8 @@ class _MyAppState extends State<MyApp> {
                 child: CircularProgressIndicator(),
               ),
             ),
-          AuthStatus.authenticated => MyHomePage(
-              title: 'SA7SA7',
+          AuthStatus.authenticated => TasksHome(
+              apiClient: _apiClient,
               onLogout: _authProvider.logout,
             ),
           AuthStatus.unauthenticated => AuthScreen(
